@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230A0806'/></svg>">
 <link rel="stylesheet" href="scrollcraft.css">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="vendor/supabase-js-2.118.0.js"></script>
 <style>
   /* Carl Meyer rebrand: six colours, two faces + the existing site's mono for
      labels. Off-black, not pure black (taste floor). Mint stays the one
@@ -276,7 +276,8 @@
   // every submit fail with a permission error. This is the publishable (public by design) key.
   const SUPABASE_URL = 'https://bygkogytbxinubsnkwje.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_wzuL0UGFjhjLuN1XkQOmvw_bnYPMmiN';
-  const supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  // Each request gets a time limit, so a stalled network cannot leave the form locked with no message.
+  const supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: (url, options) => fetch(url, Object.assign({}, options, { signal: AbortSignal.timeout(20000) })) } });
 
   function isValidEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -306,7 +307,7 @@
     // Clamped to the database limits so a long utm_* tag can never bounce a genuine application.
     const attribution = window.ApplyGuard.clampAttribution(readAttribution());
     try {
-    const { error } = await supa.from('coaching_inquiries').insert({
+    const { error, status } = await supa.from('coaching_inquiries').insert({
       name: name, email: email, stage: stage, goal: goal, message: message,
       source: attribution.source,
       campaign: attribution.campaign,
@@ -314,8 +315,12 @@
       landing_path: attribution.landing_path,
       first_touch_at: attribution.first_touch_at
     });
+    // No HTTP answer (the client resolves with status 0 when the network fails or the time limit cuts in): the
+    // application may have been received, so this is the unknown-outcome case below, not a failure.
+    if (error && !status) throw error;
     if (error) {
-      statusEl.textContent = 'Something went wrong: ' + error.message;
+      console.error('application insert failed', error);
+      statusEl.textContent = 'Something went wrong. Please try again.';
       statusEl.className = 'apply-status error';
       btn.disabled = false;
       return;

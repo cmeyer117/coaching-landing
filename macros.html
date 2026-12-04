@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="vendor/supabase-js-2.118.0.js"></script>
 <style>
 :root {
   --text-primary: #F4F1EA; --text-secondary: #B8B6B0; --text-tertiary: #76746E;
@@ -153,7 +153,8 @@ h1, h2 { font-family: var(--font-serif); color: var(--text-primary); font-weight
 
   const SUPABASE_URL = 'https://vikpcejlyxieguorwysf.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_EvWPtfW1FBW5Vf-H6w0yHw_PcXK4imv';
-  const supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  // Each request gets a time limit, so a stalled network cannot leave the form locked with no message.
+  const supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: (url, options) => fetch(url, Object.assign({}, options, { signal: AbortSignal.timeout(20000) })) } });
 
   function isValidEmail(email) {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -243,7 +244,7 @@ h1, h2 { font-family: var(--font-serif); color: var(--text-primary); font-weight
 
     const attribution = readAttribution();
     try {
-    const { error } = await supa.from('macro_leads').insert({
+    const { error, status } = await supa.from('macro_leads').insert({
       email: email, sex: sex, age: age, height_in: heightIn, weight_lb: weightLb,
       activity_level: activityLevel, goal: goal,
       calories: macros.calories, protein_g: macros.proteinG, fat_g: macros.fatG, carb_g: macros.carbG,
@@ -253,10 +254,14 @@ h1, h2 { font-family: var(--font-serif); color: var(--text-primary); font-weight
       landing_path: attribution.landing_path ?? null,
       first_touch_at: attribution.first_touch_at ?? null
     });
+    // No HTTP answer (the client resolves with status 0 when the network fails or the time limit cuts in): the
+    // row may have been stored, so this is the unknown-outcome case below, not a failure.
+    if (error && !status) throw error;
     btn.disabled = false;
 
     if (error) {
-      statusEl.textContent = 'Something went wrong: ' + error.message;
+      console.error('macro lead insert failed', error);
+      statusEl.textContent = 'Something went wrong. Please try again.';
       statusEl.className = 'calc-status error';
       return;
     }
