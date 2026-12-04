@@ -1,0 +1,6 @@
+# Only the site is served. public-surface.test.js fails if tests, docs, schema or tooling would become public.
+*.test.js
+*.md
+docs
+supabase
+.claude
