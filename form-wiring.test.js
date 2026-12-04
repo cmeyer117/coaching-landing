@@ -9,7 +9,7 @@ const vm = require('node:vm');
 
 const library = fs.readFileSync(path.join(__dirname, 'vendor', 'supabase-js-2.118.0.js'), 'utf8');
 
-async function submit(file, buttonId, values, network) {
+async function submit(file, buttonId, values, network, overrides = {}) {
   const html = fs.readFileSync(path.join(__dirname, file), 'utf8');
   const inline = html.slice(html.lastIndexOf('<script>') + 8, html.lastIndexOf('</script>'));
   const els = {};
@@ -29,6 +29,7 @@ async function submit(file, buttonId, values, network) {
     location: { search: '', pathname: '/' + file, href: file },
     matchMedia: () => ({ matches: true }), addEventListener() {}, requestAnimationFrame() {}, innerHeight: 0, scrollY: 0,
     ApplyGuard: require('./apply-guard.js'),
+    ...overrides,
   };
   sandbox.window = sandbox; sandbox.self = sandbox; sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
@@ -72,6 +73,11 @@ const macros = { mSex: 'male', mAge: '25', mWeight: '180', mHeightFt: '5', mHeig
     assert.match(r.el(statusId).textContent, /unknown|confirm/i, file + ': a failed network call is an unknown outcome');
     assert.equal(r.el(buttonId).disabled, false);
     assert.equal(r.requests.length, 1, 'no automatic retry');
+  }
+  // A browser without AbortSignal.timeout (Safari before 16) must still send the request, just without the limit.
+  for (const [file, buttonId, values] of [['index.html', 'applySubmitBtn', apply], ['macros.html', 'mSubmitBtn', macros]]) {
+    const old = await submit(file, buttonId, values, stored, { AbortSignal: function AbortSignalWithoutTimeout() {} });
+    assert.equal(old.requests.length, 1, file + ': the form still submits where AbortSignal.timeout is missing');
   }
   console.log('PASS both forms send one bounded request through the real client and report a lost response as unknown');
 })().catch(error => { console.error(error); process.exitCode = 1; });
