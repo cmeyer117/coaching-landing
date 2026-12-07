@@ -1,3 +1,7 @@
 .vercel
 
 .vercel
+
+# local env files (security audit 2026-12-03): every .env variant, incl. vercel env pull output; the example stays tracked
+.env*
+!.env.example
