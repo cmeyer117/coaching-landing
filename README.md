@@ -16,7 +16,7 @@ The public landing site for the coaching brand: a static site on Vercel, no buil
 Both forms insert with a publishable key under an insert-only policy for anonymous visitors. Nobody can read rows back through that key.
 
 - Apply form: `coaching_inquiries` in the coaching app's Supabase project (`bygkogytbxinubsnkwje`). The owner dashboard's Applications card reads it. The table and its policy are defined in the coaching-app repo (migration 0008), not here.
-- Macro calculator: `macro_leads` in the older shared project (`vikpcejlyxieguorwysf`).
+- Macro calculator: `macro_leads` in the same coaching project, defined in coaching-app migration 0016 (anon insert-only). It used to write to the older shared project (`vikpcejlyxieguorwysf`); that table held 0 rows when moved.
 
 `supabase/migrations/` holds the SQL these tables were first created with. It is a record, not a pipeline: nothing applies it automatically.
 

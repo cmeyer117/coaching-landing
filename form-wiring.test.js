@@ -58,10 +58,10 @@ const macros = { mSex: 'male', mAge: '25', mWeight: '180', mHeightFt: '5', mHeig
   assert.equal(a.el('applyStatus').textContent, '');
   assert.equal(a.href, 'thanks.html', 'a stored application goes to the thanks page');
 
-  // Macro calculator: one bounded POST to macro_leads, then the results show.
+  // Macro calculator: one bounded POST to macro_leads in the coaching project, then the results show.
   const m = await submit('macros.html', 'mSubmitBtn', macros, stored);
   assert.equal(m.requests.length, 1);
-  assert.match(m.requests[0].url, /\/rest\/v1\/macro_leads/);
+  assert.match(m.requests[0].url, /^https:\/\/bygkogytbxinubsnkwje\.supabase\.co\/rest\/v1\/macro_leads/);
   assert.ok(m.requests[0].options.signal instanceof AbortSignal, 'the request carries a time limit');
   assert.equal(m.el('mResults').shown, true, 'results show after a stored lead');
   assert.equal(m.el('mResCalories').textContent, 2242);

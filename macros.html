@@ -151,8 +151,8 @@ h1, h2 { font-family: var(--font-serif); color: var(--text-primary); font-weight
 
   captureAttribution();
 
-  const SUPABASE_URL = 'https://vikpcejlyxieguorwysf.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_EvWPtfW1FBW5Vf-H6w0yHw_PcXK4imv';
+  const SUPABASE_URL = 'https://bygkogytbxinubsnkwje.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_wzuL0UGFjhjLuN1XkQOmvw_bnYPMmiN';
   // Each request gets a time limit, so a stalled network cannot leave the form locked with no message.
   // Browsers without AbortSignal.timeout (Safari before 16) send the request without one.
   const supa = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: (url, options) => fetch(url, AbortSignal.timeout ? Object.assign({}, options, { signal: AbortSignal.timeout(20000) }) : options) } });
